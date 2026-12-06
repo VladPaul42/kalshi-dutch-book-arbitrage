@@ -1,8 +1,8 @@
 # Kalshi Dutch Book Arbitrage
 
-A scanner and execution engine for Dutch-book (basket) mispricings on [Kalshi](https://kalshi.com) events that are flagged mutually exclusive. It walks every open event, keeps the ladders that are actually tradeable, ranks a short watchlist, and can send a balanced basket when the after-fee edge clears a return gate.
+A scanner and execution engine for Dutch-book (basket) mispricings on Kalshi events that are flagged mutually exclusive. It walks every open event, keeps the ladders that are actually tradeable, ranks a short watchlist, and can send a balanced basket when the after-fee edge clears a return gate.
 
-Mutually exclusive means at most one market in the event can settle YES. A tournament winner, a game winner, a "which party" market: exactly one contract pays $1.00, so the legs' prices have a known relationship to 100 cents. When the top of the book violates that relationship by more than fees, the basket is a Dutch book. This project finds those baskets, shows why each name survived the filter, and (with dry mode off) trades them.
+Mutually exclusive means at most one market in the event can settle YES. A tournament winner, a game winner, a "which party" market: exactly one contract pays $1.00, so the legs' prices have a known relationship to 100 cents. When the top of the book violates that relationship by more than fees, the basket is a Dutch book. This project finds those baskets, shows why each name survived the filter, and trades them.
 
 ![Filter funnel, run metadata, gates, and the score formula](ProjectMedia/funnel-and-run.png?v=20261120)
 
@@ -57,15 +57,6 @@ The watchlist is the top of the scored Lesser Cycle. Under it, the trader quotes
 Trade attempts are the last fills the trader recorded: route, bundles, expected P&L, capital locked, annualized return, and time until the position can settle. The table below is the full candidate universe for the selected run, with per-leg bids and asks.
 
 ![Trade attempts and the candidate event table](ProjectMedia/trade-attempts.png)
-
-## Engineering highlights
-
-- **Fixed point, not floats.** Kalshi prices and sizes arrive as decimal strings (`"0.4200"`, `"13.00"`). Everything is parsed with `Decimal`. Downstream JSON keeps prices as cent strings so a later reader does not reintroduce binary float drift. The dashboard computes edges in Python and sends them to the browser as strings for the same reason.
-- **NO is never inferred.** Complement sizes are used only where the nested snapshot omits a NO *size*. Prices always come from the book fields Kalshi actually sent.
-- **Signed requests.** REST and the ticker WebSocket use Kalshi's RSA-PSS headers: key id, millisecond timestamp, and a signature over `timestamp + method + path`, with the query string stripped and the `/trade-api/v2` prefix included.
-- **Crash-safe orders.** Before any POST the trader writes an in-flight reservation (event, route, per-leg counts, prices, client order ids). On restart those ids are resolved before anything new is sent, and a POST is never retried with new ids.
-- **Bounded risk by construction.** Dry mode is the default and never POSTs. Live mode sends one IOC batch. Filled capital counts against a per-event cap until Kalshi shows the event flat. There is no account-wide portfolio cap; the per-event cap is the diversification limit. Partial fills are not unwound; the trader only completes the short legs when the sunk prices plus the current book still leave a non-negative after-fee net.
-- **The research path cannot trade.** `filter_candidates.py` never imports the client, the order module, or the WebSocket helper. Pointing the pipeline at production is still a read of public market data.
 
 ## Quick start
 
