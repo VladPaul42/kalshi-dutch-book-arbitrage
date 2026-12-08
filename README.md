@@ -46,7 +46,7 @@ flowchart LR
   dataDir --> dashboard[Dashboard]
 ```
 
-`collect.py` pages through every open event with nested markets and writes a gzipped snapshot. `filter_candidates.py` applies the gates (mutually exclusive, market count, tradeable, at least one executable route, liquidity floor, time to close) and never calls the API. `refresh_quotes.py` re-quotes the survivors. `score.py` writes the top-N watchlist. `trade.py` holds positions to settlement, sends clips as one immediate-or-cancel batch, and writes a status file the dashboard displays. The pipeline client is GET-only. Writes happen only in `trade.py`, and `TRADER_DRY_MODE` defaults on.
+`collect.py` pages through every open event with nested markets and writes a gzipped snapshot. `filter_candidates.py` applies the gates (mutually exclusive, market count, tradeable, at least one executable route, liquidity floor, time to close) and never calls the API. `refresh_quotes.py` re-quotes the survivors. `score.py` writes the top-N watchlist. `trade.py` holds positions to settlement, sends clips as one immediate-or-cancel batch, and writes a status file the dashboard displays. When a clip leaves the legs uneven, it does not send another full basket. It completes only the short legs, up to the fullest leg, and only if the sunk fill prices plus the current prices on the missing contracts still leave a non-negative after-fee net. The pipeline client is GET-only. Writes happen only in `trade.py`, and `TRADER_DRY_MODE` defaults on.
 
 ## Screenshots
 
